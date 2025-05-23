@@ -28,11 +28,21 @@ export async function takeAction(
   if (!tool) {
     throw new Error(`Unknown tool: ${toolCall.name}`);
   }
+  if (!state.sandboxSessionId) {
+    throw new Error(
+      "Failed to take action: No sandbox session ID found in state.",
+    );
+  }
 
   // @ts-expect-error tool.invoke types are weird here...
-  const result: ToolMessage = await tool.invoke(toolCall.args);
+  const result: string = await tool.invoke(toolCall.args);
+  const toolMessage = new ToolMessage({
+    tool_call_id: toolCall.id ?? "",
+    content: result,
+    name: toolCall.name,
+  });
 
   return {
-    messages: [...state.messages, result],
+    messages: [toolMessage],
   };
 }
